@@ -25,7 +25,7 @@ A compact logistics operations demo for managing shipments, dispatch assignments
 - Shipment list with client-side search and status filters (the API currently loads up to 50 rows).
 - Create shipment form.
 - Dispatch board with driver/vehicle assignment.
-- Shipment lifecycle updates enforced by the API.
+- Shipment lifecycle updates enforced by the API; assignment must go through the dispatch endpoint.
 - Live Tracking view showing shipment status and explaining the GPS event API; it is **not** a live map.
 - Fleet vehicle register and maintenance list (read-only).
 - Driver directory (read-only).
@@ -36,7 +36,7 @@ These are dispatcher-oriented demo views. They are not separate, permission-scop
 
 ### API and services
 - Shipment list/create, fleet, driver/vehicle assignment, lifecycle status, GPS ingestion/history, and proof-of-delivery endpoints.
-- Assignment transaction with driver/vehicle existence checks and vehicle-capacity validation.
+- Transactional driver/vehicle reservation with availability and capacity checks; resources are released when an assigned shipment is delivered or cancelled.
 - Server-side shipment state-transition validation.
 - GPS event coordinate validation, unique event keys, append-only event history, and latest-position selection by `recordedAt`.
 - Delivery proof endpoint, available after a shipment is marked delivered.
