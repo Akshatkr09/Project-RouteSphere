@@ -10,7 +10,7 @@ A compact logistics and fleet operations platform built for the RouteSphere tech
 - **Hosting:** Vercel (web), Render (API and tracking)
 
 ## Implemented workflows
-- Dispatcher dashboard with shipment KPIs, search, status filters, and shipment creation
+- API-backed sign-in with expiring HMAC-signed sessions and protected API routes\n- Separate Overview, Shipments, Dispatch, Live Tracking, Fleet, Drivers, Warehouse, Analytics, and Settings screens\n- Live shipment KPIs, search, status filters, shipment creation, assignment, and lifecycle updates
 - Shipment assignment endpoint with driver/vehicle validation and capacity check
 - Server-side shipment lifecycle state machine
 - GPS event ingestion with coordinate validation, unique event keys, append-only history, and latest-by-recorded-time projection
@@ -64,7 +64,7 @@ Next.js calls Express. Express owns authoritative shipment, fleet, and proof rec
 - Tracking: Render web service `routesphere-tracking-py311`.
 - Database: Neon project `routesphere`, PostgreSQL database `routesphere`.
 
-Set secrets in provider environment settings. Never commit `.env`. Render uses Git-connected deployment from `main`.
+Set `DATABASE_URL`, `AUTH_SECRET`, `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PASSWORD`, `TRACKING_SERVICE_URL`, and `CORS_ORIGIN` in the API service environment. Set `NEXT_PUBLIC_API_URL` in Vercel. Never commit `.env`. Render and Vercel deploy from `main`.\n\n### Demo sign-in\n- Email: `demo@routesphere.app`\n- Password: `RouteSphereDemo!26`\n\nThe API creates this demo admin account on startup if it does not exist. Change the demo password and signing secret before any public or production use.
 
 ## Known limitations (important for review)
 - All data and GPS points are synthetic.
