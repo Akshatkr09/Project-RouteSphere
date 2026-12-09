@@ -1,0 +1,22 @@
+{
+  "name": "routesphere",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace @routesphere/api",
+    "start:api": "npm run start --workspace @routesphere/api",
+    "dev:web": "npm run dev --workspace @routesphere/web",
+    "build:web": "npm run build --workspace @routesphere/web",
+    "db:generate": "npm run db:generate --workspace @routesphere/api",
+    "db:push": "npm run db:push --workspace @routesphere/api",
+    "db:seed": "npm run db:seed --workspace @routesphere/api",
+    "test:api": "npm run test --workspace @routesphere/api"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
