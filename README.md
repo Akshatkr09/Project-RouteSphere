@@ -1,39 +1,78 @@
 # RouteSphere
 
-Compact fleet and shipment operations platform built for the RouteSphere assessment.
+A compact logistics and fleet operations platform built for the RouteSphere technical assessment.
 
 ## Stack
-- Next.js App Router, TypeScript, Tailwind CSS
-- Express + Prisma business API
-- FastAPI tracking and deterministic route sequencing
-- PostgreSQL on Neon
-- Vercel web hosting; Render API and tracking hosting
+- **Frontend:** Next.js App Router, TypeScript, Tailwind CSS
+- **Business API:** Node.js, Express, Prisma
+- **Tracking / route service:** Python, FastAPI, Pydantic
+- **Database:** PostgreSQL (Neon)
+- **Hosting:** Vercel (web), Render (API and tracking)
 
-## Main workflows
-- Dispatcher dashboard, shipment search, filtering, and creation
-- Assignment, capacity checks, and validated shipment state transitions
-- Driver task/status workflow
-- Append-only GPS event history with duplicate protection and latest-by-event-time projection
-- Delivery proof, fleet, drivers, maintenance
-- Python route sequencing and ETA estimate
-- Request IDs, validation, safe errors, health endpoints, unit tests
+## Implemented workflows
+- Dispatcher dashboard with shipment KPIs, search, status filters, and shipment creation
+- Shipment assignment endpoint with driver/vehicle validation and capacity check
+- Server-side shipment lifecycle state machine
+- GPS event ingestion with coordinate validation, unique event keys, append-only history, and latest-by-recorded-time projection
+- Delivery proof capture
+- Fleet, driver, and maintenance records
+- FastAPI deterministic nearest-neighbour route sequencing and ETA estimate
+- Health endpoints, request IDs, rate limiting, schema validation, and safe API error responses
+- Seeded synthetic records for assessment demonstration
+
+## Repository layout
+```text
+apps/
+  api/                 Express API and Prisma schema/seed
+  web/                 Next.js dashboard
+services/
+  tracking/            FastAPI tracking and route service
+docs/
+  ASSESSMENT-MAPPING.md
+```
 
 ## Local setup
+Requirements: Node.js 20+, Python 3.11+, PostgreSQL.
+
 1. Copy `.env.example` to `.env` and set `DATABASE_URL`.
 2. Run `npm install`.
-3. Run `npm run db:generate && npm run db:push && npm run db:seed`.
-4. Start Express with `npm run dev:api`.
-5. In `services/tracking`, install requirements and run `uvicorn app.main:app --reload --port 8001`.
-6. Start the web app with `npm run dev:web`.
+3. Generate Prisma client and create schema: `npm run db:generate && npm run db:push`.
+4. Seed demo records: `npm run db:seed`.
+5. Start Express: `npm run dev:api`.
+6. Start FastAPI from the repository root:
+   ```bash
+   python -m venv .venv
+   # Windows PowerShell: .venv\\Scripts\\Activate.ps1
+   # macOS/Linux: source .venv/bin/activate
+   pip install -r services/tracking/requirements.txt
+   uvicorn app.main:app --app-dir services/tracking --reload --port 8001
+   ```
+7. Start Next.js: `npm run dev:web`.
 
-`NEXT_PUBLIC_API_URL` defaults to `http://localhost:4000/api`; `TRACKING_SERVICE_URL` defaults to `http://localhost:8001`.
+The web app reads `NEXT_PUBLIC_API_URL` (default `http://localhost:4000/api`). Express reads `TRACKING_SERVICE_URL` (default `http://localhost:8001`).
 
 ## Tests
-- `npm run test:api`
-- `cd services/tracking && pytest`
+- API/domain: `npm run test:api`
+- Tracking: `pytest` from `services/tracking`.
 
-## Architecture
-Next.js calls Express; Express owns core business data in PostgreSQL and calls FastAPI for bounded route/tracking calculations. GPS events are preserved; current position is selected by the event's recorded timestamp, not arrival time. Route sequencing uses nearest-neighbour over straight-line distances and is not a road routing engine.
+## Architecture and reliability
+Next.js calls Express. Express owns authoritative shipment, fleet, and proof records in PostgreSQL. FastAPI is a separate bounded service for route sequencing/ETA calculations. GPS records are retained as events; current position is derived by event timestamp, not arrival order. The event key is unique to make duplicate ingestion retry-safe.
 
-## Demo and security notes
-The demo UI uses `x-demo-role` to exercise role boundaries. This is an assessment-only identity shim, not production authentication. Replace it with JWT/session authentication and tenant-level authorization before real use. All records and coordinates are synthetic. No commercial maps, GPS device feed, paid AI API, notification provider, or shipping-label vendor is claimed as integrated. Core flows do not depend on these external systems.
+## Deployment
+- Web app: Vercel production project `routesphere-web`, root directory `apps/web`.
+- Express API: Render web service `routesphere-api`.
+- Tracking: Render web service `routesphere-tracking-py311`.
+- Database: Neon project `routesphere`, PostgreSQL database `routesphere`.
+
+Set secrets in provider environment settings. Never commit `.env`. Render uses Git-connected deployment from `main`.
+
+## Known limitations (important for review)
+- All data and GPS points are synthetic.
+- The UI currently focuses on the dispatcher workflow; dedicated driver, warehouse, customer tracking, and full fleet screens are not complete.
+- `x-demo-role` is an assessment-only role switch, not authentication. Replace it with JWT/session authentication and tenant- and resource-level authorization before real use. Customer visibility is not yet row-scoped.
+- Route sequencing uses nearest-neighbour over straight-line distances, not road-network navigation.
+- No commercial map/geocoding service, live GPS device feed, notification vendor, or shipping-label provider is integrated.
+- No Redis queue/worker, Docker Compose stack, GitHub Actions pipeline, Express Swagger/Postman collection, Playwright suite, or production incident runbook is claimed as complete.
+- AI is intentionally not wired into core logistics operations. The PDF allows mocked providers for deterministic work; no paid model credential is required for the current functional workflows.
+
+See [docs/ASSESSMENT-MAPPING.md](docs/ASSESSMENT-MAPPING.md) for the assessment-by-assessment coverage summary.
