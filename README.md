@@ -1,121 +1,300 @@
 # RouteSphere
 
-A compact logistics operations demo for managing shipments, dispatch assignments, fleet records, and delivery tracking data.
+**A logistics operations platform for shipment management, dispatch, fleet visibility, and delivery tracking.**
 
-## Stack
+RouteSphere is a full-stack project built to bring common logistics operations into one place. It provides a dispatcher-oriented dashboard for managing shipments, assigning drivers and vehicles, viewing fleet and driver records, and monitoring shipment status. It also includes backend services for GPS event handling and basic route sequencing.
 
-- **Frontend:** Next.js App Router, React, TypeScript, Tailwind CSS
-- **Business API:** Node.js, Express, Prisma
-- **Route service:** Python, FastAPI, Pydantic
-- **Database:** PostgreSQL (Neon)
-- **Hosting:** Vercel (web), Render (API and route service)
+> **Project status:** This is a working assessment/demo implementation, not a production-ready logistics product. The README and assessment mapping intentionally distinguish implemented features from partial features and items not included.
 
-## Live deployment
+## Live application
 
-- **Web:** https://routesphere-web.vercel.app
-- **Express API:** https://routesphere-api-v3pb.onrender.com
-- **FastAPI service:** https://routesphere-tracking-py311.onrender.com
-- **FastAPI OpenAPI docs:** https://routesphere-tracking-py311.onrender.com/docs
+| Component | Link |
+|---|---|
+| Web application | [https://routesphere-web.vercel.app](https://routesphere-web.vercel.app) |
+| Express API | [https://routesphere-api-v3pb.onrender.com](https://routesphere-api-v3pb.onrender.com) |
+| Express API health | [https://routesphere-api-v3pb.onrender.com/health](https://routesphere-api-v3pb.onrender.com/health) |
+| FastAPI tracking / route service | [https://routesphere-tracking-py311.onrender.com](https://routesphere-tracking-py311.onrender.com) |
+| FastAPI health | [https://routesphere-tracking-py311.onrender.com/health](https://routesphere-tracking-py311.onrender.com/health) |
+| FastAPI interactive API docs | [https://routesphere-tracking-py311.onrender.com/docs](https://routesphere-tracking-py311.onrender.com/docs) |
+| GitHub repository | [Akshatkr09/Project-RouteSphere](https://github.com/Akshatkr09/Project-RouteSphere) |
+| Assessment coverage | [docs/ASSESSMENT-MAPPING.md](docs/ASSESSMENT-MAPPING.md) |
 
-## Implemented workflows
+The Render services may take a short time to wake up after inactivity.
+
+## What the project does
+
+RouteSphere is designed around a simple operational flow:
+
+1. A dispatcher creates and reviews shipment records.
+2. A shipment in the `CREATED` state can be assigned an available driver and vehicle.
+3. The API checks resource availability and vehicle capacity before confirming dispatch.
+4. Shipment status can be updated through the supported lifecycle.
+5. When a shipment is delivered or cancelled, its assigned driver and vehicle are released.
+6. GPS events, proof-of-delivery data, and route sequencing are supported through backend endpoints/services.
+
+## Main features
 
 ### Web application
-- API-backed sign-in using an expiring HMAC-signed bearer token.
-- Overview with live shipment and fleet summary data.
-- Shipment list with client-side search and status filters (the API currently loads up to 50 rows).
-- Create shipment form.
-- Dispatch board with driver/vehicle assignment.
-- Shipment lifecycle updates enforced by the API; assignment must go through the dispatch endpoint.
-- Live Tracking view showing shipment status and explaining the GPS event API; it is **not** a live map.
-- Fleet vehicle register and maintenance list (read-only).
+
+- Sign-in using a signed bearer token.
+- Overview dashboard with shipment and fleet summary information.
+- Shipment list, search/status filters, and shipment creation.
+- Dispatch board for assigning drivers and vehicles to newly created shipments.
+- Availability-aware driver and vehicle selection.
+- Fleet vehicle register and maintenance information (read-only).
 - Driver directory (read-only).
-- Warehouse status board.
-- Analytics summary and account settings/sign-out.
+- Warehouse shipment-status board.
+- Basic analytics and account sign-out.
+- Live Tracking information view.
 
-These are dispatcher-oriented demo views. They are not separate, permission-scoped driver, warehouse, fleet-admin, and customer portals.
+The current web interface is primarily a **dispatcher-oriented demo**. It does not provide separate, fully permission-scoped portals for drivers, customers, warehouse operators, and fleet administrators. The tracking screen is not a live map.
 
-### API and services
-- Shipment list/create, fleet, driver/vehicle assignment, lifecycle status, GPS ingestion/history, and proof-of-delivery endpoints.
-- Transactional driver/vehicle reservation with availability and capacity checks; resources are released when an assigned shipment is delivered or cancelled.
-- Server-side shipment state-transition validation.
-- GPS event coordinate validation, unique event keys, append-only event history, and latest-position selection by `recordedAt`.
-- Delivery proof endpoint, available after a shipment is marked delivered.
-- FastAPI health endpoint and deterministic nearest-neighbour route sequencing with straight-line distance and duration estimates.
-- Request IDs, rate limiting, CORS configuration, Zod/Pydantic input validation, and safe API error responses.
-- Synthetic seed data for demonstration.
+### Backend capabilities
 
-Some backend capabilities (GPS ingestion/history, proof of delivery, and route optimization) are API-level features and do not currently have complete interactive workflows in the web UI.
+- Shipment listing and creation.
+- Fleet and driver/vehicle data retrieval.
+- Shipment assignment and lifecycle status updates.
+- Transactional driver/vehicle reservation with availability and capacity checks.
+- Conditional updates to reduce the risk of concurrent double assignment.
+- GPS event ingestion and history retrieval.
+- Coordinate validation, unique event keys, and append-only GPS event history.
+- Latest GPS position selected using the event's recorded timestamp, rather than request arrival order.
+- Proof-of-delivery endpoint, available after delivery.
+- Request IDs, rate limiting, CORS configuration, input validation, and safe API error responses.
 
-## Repository layout
+### Python route service
+
+- Separate FastAPI service.
+- Health endpoint and interactive OpenAPI documentation.
+- Deterministic nearest-neighbour route sequencing.
+- Straight-line distance and duration estimates.
+
+The route planner is a basic heuristic. It is not road-network routing and does not use live traffic, real map data, delivery time windows, or live ETA feeds.
+
+## Technology stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | Next.js App Router, React, TypeScript, Tailwind CSS |
+| Business API | Node.js, Express |
+| ORM and database access | Prisma |
+| Tracking / route service | Python, FastAPI, Pydantic |
+| Database | PostgreSQL (Neon) |
+| Web hosting | Vercel |
+| API and Python service hosting | Render |
+| API and service testing | Vitest, pytest |
+
+## Architecture
 
 ```text
-apps/
-  api/                 Express API and Prisma schema/seed
-  web/                 Next.js dashboard
-services/
-  tracking/            FastAPI route service
-docs/
-  ASSESSMENT-MAPPING.md
+                 User / Dispatcher
+                         |
+                         v
+              Next.js Web Application
+                    (Vercel)
+                         |
+                         v
+                  Express REST API
+                    (Render)
+                         |
+              +----------+----------+
+              |                     |
+              v                     v
+        PostgreSQL              FastAPI Service
+          (Neon)                  (Render)
+                                  |
+                                  v
+                         Route sequencing /
+                         tracking service
 ```
 
-## Local setup
+- **Next.js** provides the browser-based application.
+- **Express** owns the main logistics business API and interacts with PostgreSQL through Prisma.
+- **PostgreSQL** stores the application's authoritative shipment, fleet, driver, GPS-event, and proof records.
+- **FastAPI** is a separately deployed Python service for route sequencing and related processing.
 
-Requirements: Node.js 20+, Python 3.11+, PostgreSQL.
+## API overview
 
-1. Copy `.env.example` to `.env` and set the required values.
-2. Install Node dependencies: `npm install`.
-3. Generate Prisma Client and create the schema: `npm run db:generate && npm run db:push`.
-4. Seed synthetic records: `npm run db:seed`.
-5. Start Express: `npm run dev:api`.
-6. Start FastAPI from the repository root:
+The following are the main Express API routes currently implemented. The API is mounted under `/api`.
 
-   ```bash
-   python -m venv .venv
-   # Windows PowerShell: .venv\\Scripts\\Activate.ps1
-   # macOS/Linux: source .venv/bin/activate
-   pip install -r services/tracking/requirements.txt
-   uvicorn app.main:app --app-dir services/tracking --reload --port 8001
-   ```
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | API health check |
+| POST | `/api/auth/login` | Sign in |
+| GET | `/api/auth/me` | Get current authenticated user |
+| GET | `/api/summary` | Dashboard summary |
+| GET | `/api/shipments` | List shipments |
+| POST | `/api/shipments` | Create a shipment |
+| POST | `/api/shipments/:id/assign` | Assign driver and vehicle |
+| PATCH | `/api/shipments/:id/status` | Update shipment status |
+| POST | `/api/shipments/:id/gps` | Ingest a GPS event |
+| GET | `/api/shipments/:id/gps` | Retrieve GPS event history |
+| POST | `/api/shipments/:id/proof` | Add proof-of-delivery data |
+| GET | `/api/fleet` | Retrieve fleet records |
+| POST | `/api/routes/optimize` | Request route sequencing |
 
-7. Start Next.js: `npm run dev:web`.
+For the Python service, use the [FastAPI Swagger UI] (https://routesphere-tracking-py311.onrender.com/docs) to inspect the available request and response schemas.
 
-The web app reads `NEXT_PUBLIC_API_URL` (default `http://localhost:4000/api`). Express reads `TRACKING_SERVICE_URL` (default `http://localhost:8001`).
+## Dispatch rules and data integrity
+
+Dispatch is handled by the backend rather than relying only on frontend checks.
+
+- Only shipments in the `CREATED` state can be assigned through the dispatch endpoint.
+- The API checks that the selected driver and vehicle are available.
+- Vehicle capacity is checked before assignment.
+- Driver, vehicle, and shipment updates are performed in a database transaction.
+- Conditional resource updates help prevent two simultaneous requests from reserving the same resource.
+- Delivered or cancelled shipments release their assigned driver and vehicle.
+- GPS events are retained as history. The latest position is derived from `recordedAt`, so a late-arriving older event does not replace a newer position.
+- A unique event key supports duplicate-event protection on retries.
+
+## Demo access
+
+The sign-in page provides the assessment demo login details. Use the credentials shown in the application/assessment setup.
+
+**Please note:** the demo account and seeded records are intended only for evaluation. Do not use demo credentials or synthetic data for real operations.
+
+## Local development setup
+
+### Requirements
+
+- Node.js 20 or later
+- Python 3.11 or later
+- PostgreSQL database
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Akshatkr09/Project-RouteSphere.git
+cd Project-RouteSphere
+```
+
+### 2. Configure environment variables
+
+Copy `.env.example` to `.env` and fill in the required local values.
+
+The API uses configuration including:
+
+- `DATABASE_URL`
+- `AUTH_SECRET`
+- `DEMO_ADMIN_EMAIL`
+- `DEMO_ADMIN_PASSWORD`
+- `TRACKING_SERVICE_URL`
+- `CORS_ORIGIN`
+
+The web application uses:
+
+- `NEXT_PUBLIC_API_URL`
+
+Do not commit `.env`, passwords, database URLs, tokens, or any production secrets.
+
+### 3. Install dependencies and prepare the database
+
+```bash
+npm install
+npm run db:generate
+npm run db:push
+npm run db:seed
+```
+
+### 4. Start the Express API
+
+```bash
+npm run dev:api
+```
+
+### 5. Start the FastAPI service
+
+From the repository root:
+
+```bash
+python -m venv .venv
+```
+
+Activate the environment:
+
+```powershell
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+```
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+```
+
+Install Python dependencies and run the service:
+
+```bash
+pip install -r services/tracking/requirements.txt
+uvicorn app.main:app --app-dir services/tracking --reload --port 8001
+```
+
+### 6. Start the Next.js application
+
+In another terminal:
+
+```bash
+npm run dev:web
+```
+
+By default, the web app uses `http://localhost:4000/api` for the Express API, and Express uses `http://localhost:8001` for the tracking service. Update environment variables if your local ports differ.
 
 ## Tests
 
-- API domain tests: `npm run test:api`
-- FastAPI tests: run `pytest` from `services/tracking`.
+Test files are included in the repository.
 
-Test files are included in the repository. A successful test run has not been captured as part of this deployment review; run both commands and retain their output as submission evidence.
+### Express API domain tests
 
-## Architecture and data integrity
+```bash
+npm run test:api
+```
 
-Next.js calls Express. Express owns shipment, fleet, GPS-event, and proof records in PostgreSQL. FastAPI is a separate service for route sequencing and estimates. GPS records are retained as events; the latest position is derived from event time rather than arrival order. A unique event key prevents duplicate event rows on retries.
+### FastAPI tests
 
-The route algorithm is a nearest-neighbour heuristic using straight-line distances. It does not account for road networks, traffic, vehicle capacity, delivery windows, or live ETA feeds. The Express route endpoint currently sends a fixed sample set of stops.
+```bash
+cd services/tracking
+pytest
+```
 
-## Deployment configuration
+**Test status:** test files are present, but a successful full test run was not captured during the deployment review. Run the commands above and include the actual terminal output or CI evidence with the submission. Do not treat the presence of test files as proof that all tests pass.
 
-- Web app: Vercel project `routesphere-web`, root directory `apps/web`.
-- Express API: Render service `routesphere-api`.
-- Tracking/route service: Render service `routesphere-tracking-py311`.
-- Database: Neon PostgreSQL project `routesphere`.
+## Known limitations
 
-Configure `DATABASE_URL`, `AUTH_SECRET`, `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PASSWORD`, `TRACKING_SERVICE_URL`, and `CORS_ORIGIN` in the API environment. Configure `NEXT_PUBLIC_API_URL` in Vercel. Never commit `.env` or production secrets.
+RouteSphere is a compact assessment implementation. The following items are not currently complete:
 
-The demo login is prefilled on the sign-in page. It is for assessment demonstration only. Do not reuse the demo account or credentials for a real deployment.
-
-## Known limitations and security boundary
-
-- All records and GPS examples are synthetic.
-- The app is a dispatcher-oriented demo, not a complete multi-role logistics product.
-- Authentication uses a signed bearer token with an eight-hour expiry. Refresh-token rotation, server-side revocation, password reset, and account administration are not implemented.
-- Role checks are coarse endpoint allowlists. Driver assignment ownership, customer shipment visibility, tenant isolation, and row-level location-history authorization are not implemented. Do not use this deployment with real customer or location data.
-- The demo account is provisioned at API startup only when it does not already exist; changing its environment password does not automatically update an existing account.
-- Route sequencing is a nearest-neighbour estimate over straight-line distances, not road routing.
-- No live GPS device feed, interactive map, external geocoder, notification vendor, or shipping-label provider is integrated.
-- Fleet and driver screens are read-only. GPS ingestion, GPS history, proof of delivery, and route optimization are API-level capabilities without complete UI workflows.
-- No Redis queue/worker, Docker Compose stack, GitHub Actions pipeline, Express Swagger/Postman collection, Playwright suite, or full incident simulation/RCA is included.
+- No separate customer, driver, warehouse, and fleet-admin portals.
+- No interactive live map or live GPS device feed.
+- GPS ingestion/history and proof of delivery are API-level capabilities without complete interactive UI workflows.
+- Fleet and driver screens are currently read-only.
+- Route optimization uses nearest-neighbour sequencing and straight-line distance estimates; it does not use road networks or traffic.
+- No external maps/geocoding, notification vendor, or shipping-label provider is integrated.
+- No Redis queue/worker, Docker Compose stack, or GitHub Actions CI pipeline.
+- No full Playwright end-to-end suite or captured test-run evidence.
+- No complete Express Swagger/Postman collection; the FastAPI service exposes OpenAPI docs.
+- No full incident simulation and root-cause-analysis package.
 - No AI/agentic feature is integrated.
 
-See [docs/ASSESSMENT-MAPPING.md](docs/ASSESSMENT-MAPPING.md) for the assessment-by-assessment coverage summary.
+## Security and production-use note
+
+Authentication uses a signed bearer token with an eight-hour expiry. Refresh-token rotation, server-side token revocation, password reset, and full account administration are not implemented. Role checks are coarse endpoint allowlists; tenant isolation, customer row-level access, driver assignment ownership, and fine-grained location-history authorization are not implemented.
+
+The application uses synthetic demonstration data and should **not** be used with real customer, driver, or location information.
+
+## Assessment coverage
+
+The original assessment brief defines 15 mandatory hands-on assessments, plus optional AI/agentic extensions. RouteSphere implements selected parts of the brief and documents the gaps rather than presenting partial or mocked work as complete.
+
+See **[Assessment Mapping](docs/ASSESSMENT-MAPPING.md)** for a feature-by-feature summary of what is implemented, partially implemented, and not included.
+
+## Author
+
+**Akshat Kumar**
+
+- GitHub: [Akshatkr09](https://github.com/Akshatkr09)
+- Project: [Project-RouteSphere](https://github.com/Akshatkr09/Project-RouteSphere)
+
+---
+
+*Built as a hands-on project to explore full-stack development, service boundaries, transactional dispatch workflows, and logistics-domain problem solving.*
