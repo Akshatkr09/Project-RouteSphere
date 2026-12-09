@@ -3,10 +3,22 @@ generator client {
 }
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url = env("DATABASE_URL")
 }
-enum ShipmentStatus { CREATED ASSIGNED PICKED_UP IN_TRANSIT DELIVERED DELAYED CANCELLED }
-enum VehicleStatus { AVAILABLE ASSIGNED MAINTENANCE }
+enum ShipmentStatus {
+  CREATED
+  ASSIGNED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  DELAYED
+  CANCELLED
+}
+enum VehicleStatus {
+  AVAILABLE
+  ASSIGNED
+  MAINTENANCE
+}
 model Driver {
   id String @id @default(cuid())
   name String
