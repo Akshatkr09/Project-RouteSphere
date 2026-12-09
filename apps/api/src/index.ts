@@ -7,6 +7,8 @@ import { PrismaClient, ShipmentStatus, VehicleStatus } from "@prisma/client";
 import { z } from "zod";
 const prisma = new PrismaClient();
 const app = express();
+// Render runs behind a trusted reverse proxy; this also lets rate limiting read the client IP safely.
+app.set("trust proxy", 1);
 const port = Number(process.env.PORT ?? 4000);
 const trackingUrl = process.env.TRACKING_SERVICE_URL ?? "http://localhost:8001";
 const allowedOrigins=process.env.CORS_ORIGIN?.split(",").map(v=>v.trim()).filter(Boolean)??[];
