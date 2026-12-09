@@ -133,7 +133,7 @@ The following are the main Express API routes currently implemented. The API is 
 | GET | `/api/fleet` | Retrieve fleet records |
 | POST | `/api/routes/optimize` | Request route sequencing |
 
-For the Python service, use the [FastAPI Swagger UI] (https://routesphere-tracking-py311.onrender.com/docs) to inspect the available request and response schemas.
+For the Python service, use the [FastAPI Swagger UI](https://routesphere-tracking-py311.onrender.com/docs) to inspect the available request and response schemas.
 
 ## Dispatch rules and data integrity
 
